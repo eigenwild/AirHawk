@@ -1,0 +1,17 @@
+[project]
+name = "airhawk"
+version = "0.1.0"
+description = "Wireless (WEP/WPA/WPA2) penetration testing tool"
+readme = "README.md"
+authors = [
+    { name = "Slava", email = "s.l.a.v.a.2007007@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = []
+
+[project.scripts]
+airhawk = "airhawk:main"
+
+[build-system]
+requires = ["uv_build>=0.12.3,<0.13.0"]
+build-backend = "uv_build"
