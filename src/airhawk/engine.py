@@ -28,13 +28,13 @@ class Engine:
         self.state = state
 
     def run(self):
-        self.state.interface = self.init_interface()
+        self.state.iface = self.init_interface()
 
         while True:
             print("select mode")
             for keys, i in MODES.items():
                 print(keys + ". " + i.label)
-            choice = input(">").strip()
+            choice = input("> ").strip()
             if choice in ("q", "quit", "exit"):
                 break
             self.dispatch(choice)
@@ -44,7 +44,7 @@ class Engine:
             MODES[choice].run(self.state)
 
     def init_interface(self):
-        for interface in psutil.net_if_addrs():
-            if interface != "lo":
-                return interface
+        for iface in psutil.net_if_addrs():
+            if iface != "lo":
+                return iface
         return None
