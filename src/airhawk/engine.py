@@ -17,7 +17,7 @@ class Mode:
 
 MODES: dict[str, Mode] = {
     "1": Mode("Switch wireless adapter", switch_adapter),
-    "2": Mode("Packet sniffing", packet_sniffing),
+    "2": Mode("Packet sniffing", packet_sniffing.run),
     "3": Mode("DoS attack", dos_attack),
 }
 
