@@ -34,7 +34,7 @@ class PacketSniffing:
         for _, _, files in self.prefix.parent.walk():
             if files:
                 return self.prefix.parent / files.pop()
-            return None
+        return None
 
     def build_table(self, file: Path):
         table = Table(title="Networks")  # table
@@ -44,8 +44,8 @@ class PacketSniffing:
         columns = list(Network.__annotations__.keys())
         for column in columns:
             table.add_column(column)
-            for row in rows:
-                table.add_row(*row)
+        for row in rows:
+            table.add_row(*row)
 
         return table
 
