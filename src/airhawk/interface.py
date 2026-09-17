@@ -1,4 +1,7 @@
+import logging
 import subprocess
+
+log = logging.getLogger("airhawk")
 
 
 def is_monitor(iface: str):
@@ -6,7 +9,7 @@ def is_monitor(iface: str):
         with open(f"/sys/class/net/{iface}/type") as type:
             return type.read().strip() == "803"  # monitor mode
     except FileNotFoundError:
-        print(f"There is no interface with name {iface}")
+        log.warning("There is no interface with name %s", iface)
         return False
 
 
@@ -16,6 +19,6 @@ def set_monitor(iface: str):
         subprocess.run(["iw", "dev", iface, "set", "type", "monitor"], check=True)
         subprocess.run(["ip", "link", "set", iface, "up"], check=True)
     except subprocess.CalledProcessError as e:
-        print(f"Failed to set monitor mode: {e}")
+        log.exception(f"Failed to set monitor mode")
         return False
     return is_monitor(iface)

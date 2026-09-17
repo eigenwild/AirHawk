@@ -1,26 +1,27 @@
+import logging
+
 import psutil
+from rich.prompt import Prompt
 
 from airhawk.state import AppState
+
+log = logging.getLogger("airhawk")
 
 
 def switch_adapter(state: AppState):
     interfaces = list(psutil.net_if_addrs())
 
     if not interfaces:
-        print("No interfaces found")
+        log.error("No interfaces found")
         return
     while True:
         print("Available interfaces:")
         for index, iface in enumerate(interfaces, start=1):
             print(f"{index}. {iface}")
-        choice = input(">").strip()
-        if not choice.isdigit():
-            print("Enter a valid number")
-            continue
+        choice = Prompt.ask(
+            "Select interface", choices=[str(i) for i in range(1, len(interfaces) + 1)]
+        )
         idx = int(choice) - 1
-        if not 0 <= idx < len(interfaces):
-            print("Out of range")
-            continue
         state.iface = interfaces[idx]
-        print(f"Interface set to {state.iface}")
+        log.info("Interface set to %s", state.iface)
         return

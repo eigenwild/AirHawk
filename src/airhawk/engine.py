@@ -1,7 +1,9 @@
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 
 import psutil
+from rich.prompt import Prompt
 
 from airhawk.state import AppState
 from airhawk.tools.dos_attack import dos_attack
@@ -26,16 +28,17 @@ MODES: dict[str, Mode] = {
 class Engine:
     def __init__(self, state: AppState):
         self.state = state
+        self.log = logging.getLogger("airhawk")
 
     def run(self):
         self.state.iface = self.init_interface()
 
         while True:
-            print("select mode")
+            self.log.info("Current interface: %s", self.state.iface)
             for keys, i in MODES.items():
                 print(keys + ". " + i.label)
-            choice = input("> ").strip()
-            if choice in ("q", "quit", "exit"):
+            choice = Prompt.ask("Select mode", choices=[*MODES, "q"])
+            if choice == "q":
                 break
             self.dispatch(choice)
 

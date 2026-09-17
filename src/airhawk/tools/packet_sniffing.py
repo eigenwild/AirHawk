@@ -1,9 +1,9 @@
+import logging
 import subprocess
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from rich.console import Console
 from rich.live import Live
 from rich.table import Table
 
@@ -15,6 +15,8 @@ from airhawk.state import AppState
 
 @dataclass
 class PacketSniffing:
+    log = logging.getLogger("airhawk")
+
     prefix = Path(__file__).resolve().parent.parent / "cache" / "airhawk"
 
     def wait_for_file(self, since: float, timeout: int = 10):
@@ -26,7 +28,7 @@ class PacketSniffing:
                 continue
             if file.stat().st_mtime < since:
                 time.sleep(0.5)
-                print("Waiting...")
+                self.log.info("Waiting for packets...")
                 continue
             return file
 
@@ -56,9 +58,9 @@ class PacketSniffing:
                 live.update(self.build_table(file))
 
     def run(self, state: AppState):
-        print("packet_sniffing")
+        self.log.info("packet_sniffing")
         if not state.iface:
-            print("Interface is not specified")
+            self.log.error("Interface is not specified")
             return
         if not is_monitor(state.iface):
             is_setted = set_monitor(state.iface)
@@ -80,7 +82,7 @@ class PacketSniffing:
         try:
             file = self.wait_for_file(starting_time)
             if not file:
-                print("Cannot find an csv file")
+                self.log.error("Cannot find an csv file")
                 return
             self.output_parsed_data(file)
         except KeyboardInterrupt:
