@@ -1,4 +1,4 @@
-from airhawk.engine import Engine
+from airhawk.engine import AirhawkApp
 from airhawk.logging_config import setup_logging
 from airhawk.state import AppState
 
@@ -6,7 +6,7 @@ from airhawk.state import AppState
 def main():
     setup_logging()
     state = AppState()
-    Engine(state).run()
+    AirhawkApp(state).run()
 
 
 if __name__ == "__main__":

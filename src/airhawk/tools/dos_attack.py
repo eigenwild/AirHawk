@@ -1,5 +1,6 @@
-from airhawk.state import AppState
+from textual.screen import Screen
 
 
-def dos_attack(state: AppState):
-    print("dos_attack")
+class DoSAttack(Screen):
+    def __init__(self):
+        super().__init__()

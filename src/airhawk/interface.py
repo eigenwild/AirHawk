@@ -1,7 +1,16 @@
 import logging
 import subprocess
 
+import psutil
+
 log = logging.getLogger("airhawk")
+
+
+def init_interface():
+    for iface in psutil.net_if_addrs():
+        if iface != "lo":
+            return iface
+    return None
 
 
 def is_monitor(iface: str):

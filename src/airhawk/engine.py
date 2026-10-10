@@ -1,53 +1,48 @@
-import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 
-import psutil
-from rich.prompt import Prompt
+from textual.app import App, ComposeResult
+from textual.widgets import Footer, Header, Label, ListItem, ListView
 
+from airhawk.interface import init_interface
 from airhawk.state import AppState
-from airhawk.tools.dos_attack import dos_attack
-from airhawk.tools.packet_sniffing import packet_sniffing
-from airhawk.tools.switch_adapter import switch_adapter
+from airhawk.tools.dos_attack import DoSAttack
+from airhawk.tools.packet_sniffing import PacketSniffing
+from airhawk.tools.switch_adapter import SwitchAdapter
 
-
-@dataclass
-class Mode:
-    label: str
-    run: Callable[[AppState], None]
-
-
-MODES: dict[str, Mode] = {
-    "1": Mode("Switch wireless adapter", switch_adapter),
-    "2": Mode("Packet sniffing", packet_sniffing.run),
-    "3": Mode("DoS attack", dos_attack),
+MODES = {
+    "switch_adapter": "Switch wireless adapter",
+    "packet_sniffing": "Packet sniffing",
+    "dos_attack": "DoS attack",
 }
 
 
-@dataclass
-class Engine:
+class AirhawkApp(App):
+    CSS_PATH = "list_view.tcss"
+
+    SCREENS = {
+        "switch_adapter": lambda: SwitchAdapter(),
+        "packet_sniffing": PacketSniffing,
+        "dos_attack": DoSAttack,
+    }
+    BINDINGS = [
+        ("1", "push_screen('switch_adapter')", "SwitchApapter"),
+        ("2", "'push_screen('packet_sniffing')", "PacketSniffing"),
+        ("3", "push_screen('dos_attack')", "DoSAttack"),
+        ("q", "quit", "Quit"),
+    ]
+
     def __init__(self, state: AppState):
+        super().__init__()
         self.state = state
-        self.log = logging.getLogger("airhawk")
+        self.state.iface = init_interface()
 
-    def run(self):
-        self.state.iface = self.init_interface()
+    def compose(self) -> ComposeResult:
+        yield Header(True, name="Airhawk")
+        yield ListView(
+            *[ListItem(Label(label), id=key) for key, label in MODES.items()]
+        )
+        yield Footer()
 
-        while True:
-            self.log.info("Current interface: %s", self.state.iface)
-            for keys, i in MODES.items():
-                print(keys + ". " + i.label)
-            choice = Prompt.ask("Select mode", choices=[*MODES, "q"])
-            if choice == "q":
-                break
-            self.dispatch(choice)
-
-    def dispatch(self, choice: str) -> None:
-        if choice in MODES:
-            MODES[choice].run(self.state)
-
-    def init_interface(self):
-        for iface in psutil.net_if_addrs():
-            if iface != "lo":
-                return iface
-        return None
+    def on_list_view_selected(self, event: ListView.Selected):
+        self.push_screen(event.item.id or "")
