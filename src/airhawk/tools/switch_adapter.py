@@ -1,27 +1,39 @@
-import logging
-
+import psutil
+from textual.app import ComposeResult
+from textual.binding import Binding
 from textual.screen import Screen
-
-log = logging.getLogger("airhawk")
+from textual.widgets import Footer, Header, Label, ListItem, ListView
 
 
 class SwitchAdapter(Screen):
+    BINDINGS = [
+        Binding(str(i), f"select_iface({i - 1})", f"{iface}")
+        for i, iface in enumerate(psutil.net_if_addrs(), 1)
+    ] + [Binding("escape", "app.pop_screen", "Back")]
+
     def __init__(self):
         super().__init__()
+        self.interfaces = list(psutil.net_if_addrs())
 
-    # interfaces = list(psutil.net_if_addrs())
+    def compose(self) -> ComposeResult:
+        yield Header(True, name="Airhawk")
+        yield Label("Available interfaces")
+        if self.interfaces:
+            yield ListView(
+                *[
+                    ListItem(Label(name), id=f"iface_{key}")
+                    for key, name in enumerate(self.interfaces)
+                ]
+            )
+        else:
+            yield Label("No interfaces found")
+        yield Footer()
 
-    # if not interfaces:
-    #     log.error("No interfaces found")
-    #     return
-    # while True:
-    #     print("Available interfaces:")
-    #     for index, iface in enumerate(interfaces, start=1):
-    #         print(f"{index}. {iface}")
-    #     choice = Prompt.ask(
-    #         "Select interface", choices=[str(i) for i in range(1, len(interfaces) + 1)]
-    #     )
-    #     idx = int(choice) - 1
-    #     state.iface = interfaces[idx]
-    #     log.info("Interface set to %s", state.iface)
-    #     return
+    def action_select_iface(self, index: int):
+        if index < len(self.interfaces):
+            self.app.iface = self.interfaces[index]
+            self.app.pop_screen()
+
+    def on_list_view_selected(self, event: ListView.Selected):
+        self.app.iface = self.interfaces[int(event.item.id.removeprefix("iface_"))]
+        self.app.pop_screen()
