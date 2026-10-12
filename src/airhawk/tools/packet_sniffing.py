@@ -1,90 +1,110 @@
-# import subprocess
-# import time
-from dataclasses import asdict, dataclass
-# from pathlib import Path
+import subprocess
+import time
+from dataclasses import asdict
+from pathlib import Path
 
-# from rich.live import Live
-# from rich.table import Table
+from textual import work
+from textual.app import ComposeResult
+from textual.binding import Binding
 from textual.screen import Screen
+from textual.widgets import DataTable, Footer, Header, Label
+from textual.worker import get_current_worker
 
-# from airhawk.interface import is_monitor, set_monitor
-# from airhawk.parser import parse_airodump_csv
-# from airhawk.schemas import Network
-# from airhawk.state import AppState
+from airhawk.interface import is_monitor, set_monitor
+from airhawk.parser import parse_airodump_csv
+from airhawk.schemas import Network
+
+prefix = Path(__file__).resolve().parent.parent / "cache" / "airhawk"
 
 
-@dataclass
 class PacketSniffing(Screen):
+    BINDINGS = [Binding("escape", "app.pop_screen", "Back")]
+
     def __init__(self):
         super().__init__()
-    # prefix = Path(__file__).resolve().parent.parent / "cache" / "airhawk"
 
-    # def wait_for_file(self, since: float, timeout: int = 10):
-    #     deadline = time.time() + timeout
-    #     while time.time() < deadline:
-    #         file = self.get_data()
-    #         if not file:
-    #             time.sleep(0.5)
-    #             continue
-    #         if file.stat().st_mtime < since:
-    #             time.sleep(0.5)
-    #             self.log.info("Waiting for packets...")
-    #             continue
-    #         return file
+    def compose(self) -> ComposeResult:
+        yield Header(True, name="Airhawk")
+        yield Label("Packet sniffing", id="status")
+        yield DataTable(id="networks")
+        yield Footer()
 
-    # def get_data(self) -> Path | None:
-    #     for _, _, files in self.prefix.parent.walk():
-    #         if files:
-    #             return self.prefix.parent / files.pop()
-    #     return None
+    def on_mount(self):
+        self._since = time.time() - 1
+        self.query_one("#networks", DataTable).add_columns(
+            *Network.__annotations__.keys()
+        )
+        if not self.app.iface:
+            self.notify("Interface is not specified", severity="error")
+            return
+        if not is_monitor(self.app.iface):
+            is_setted = set_monitor(self.app.iface)
+            if not is_setted:
+                self.notify("Failed to set monitor mode", severity="error")
+                return
+        self.capture()
+        self.set_interval(2, self.update_table)
 
-    # def build_table(self, file: Path):
-    #     table = Table(title="Networks")  # table
+    @work(exclusive=True, thread=True)
+    def capture(self):
+        worker = get_current_worker()
+        proc = subprocess.Popen(
+            [
+                "airodump-ng",
+                "-w",
+                prefix,
+                "--output-format",
+                "csv",
+                self.app.iface,
+            ],
+            stdout=subprocess.DEVNULL,
+            stdin=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        file = self.wait_for_file()
+        if not file:
+            self.notify("Cannot find an csv file", severity="error")
+            return
+        try:
+            while (
+                proc.poll() is None and not worker.is_cancelled
+            ):  # Check if proc is alive
+                time.sleep(0.5)
+        finally:
+            proc.kill()
 
-    #     self.parsed_airodump_data = parse_airodump_csv(file)
-    #     rows = [list(asdict(el).values()) for el in self.parsed_airodump_data]
-    #     columns = list(Network.__annotations__.keys())
-    #     for column in columns:
-    #         table.add_column(column)
-    #     for row in rows:
-    #         table.add_row(*row)
+    def update_table(self):
+        file = self._latest_csv()
+        if not file:
+            return
+        parsed_airodump_data = parse_airodump_csv(file)
+        rows = [list(asdict(el).values()) for el in parsed_airodump_data]
+        table = self.query_one("#networks", DataTable)
+        table.clear()
+        table.add_rows(rows)
 
-    #     return table
+    def _latest_csv(self) -> Path | None:
+        for _, _, files in prefix.parent.walk():
+            lastest_file = prefix.parent / files.pop()
+            return (
+                lastest_file
+                if lastest_file and lastest_file.stat().st_mtime > self._since
+                else None
+            )
 
-    # def output_parsed_data(self, file: Path):
-    #     with Live(self.build_table(file), refresh_per_second=5) as live:
-    #         while True:
-    #             time.sleep(5)
-    #             live.update(self.build_table(file))
+    def wait_for_file(self, timeout: int = 10):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            file = self._latest_csv()
+            if not file:
+                time.sleep(0.5)
+                continue
+            if not file:
+                time.sleep(2)
+                self.notify("Waiting for packets...", severity="information")
+                continue
+            return file
 
-    # def run(self, state: AppState):
-    #     self.log.info("packet_sniffing")
-    #     if not state.iface:
-    #         self.log.error("Interface is not specified")
-    #         return
-    #     if not is_monitor(state.iface):
-    #         is_setted = set_monitor(state.iface)
-    #         if not is_setted:
-    #             return
-    #     starting_time = time.time() - 1
-    #     proc = subprocess.Popen(
-    #         [
-    #             "airodump-ng",
-    #             "-w",
-    #             self.prefix,
-    #             "--output-format",
-    #             "csv",
-    #             state.iface,
-    #         ],
-    #         stdout=subprocess.DEVNULL,
-    #     )
-
-    #     try:
-    #         file = self.wait_for_file(starting_time)
-    #         if not file:
-    #             self.log.error("Cannot find an csv file")
-    #             return
-    #         self.output_parsed_data(file)
-    #     except KeyboardInterrupt:
-    #         proc.terminate()
-    #         proc.wait(timeout=2)
+    def on_unmount(self):
+        self.workers.cancel_all()
