@@ -27,7 +27,7 @@ def set_monitor(iface: str):
         subprocess.run(["ip", "link", "set", iface, "down"], check=True)
         subprocess.run(["iw", "dev", iface, "set", "type", "monitor"], check=True)
         subprocess.run(["ip", "link", "set", iface, "up"], check=True)
-    except subprocess.CalledProcessError as e:
-        log.exception(f"Failed to set monitor mode")
+    except subprocess.CalledProcessError:
+        log.exception("Failed to set monitor mode")
         return False
     return is_monitor(iface)

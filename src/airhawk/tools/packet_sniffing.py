@@ -2,6 +2,7 @@ import subprocess
 import time
 from dataclasses import asdict
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from textual import work
 from textual.app import ComposeResult
@@ -16,8 +17,12 @@ from airhawk.schemas import Network
 
 prefix = Path(__file__).resolve().parent.parent / "cache" / "airhawk"
 
+if TYPE_CHECKING:
+    from airhawk.engine import AirhawkApp
+
 
 class PacketSniffing(Screen):
+    app: AirhawkApp
     BINDINGS = [Binding("escape", "app.pop_screen", "Back")]
 
     def __init__(self):
@@ -48,6 +53,9 @@ class PacketSniffing(Screen):
     @work(exclusive=True, thread=True)
     def capture(self):
         worker = get_current_worker()
+        if not self.app.iface:
+            self.notify("Cannot find an active iface", severity="error")
+            return
         proc = subprocess.Popen(
             [
                 "airodump-ng",

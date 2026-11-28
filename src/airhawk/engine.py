@@ -17,6 +17,7 @@ MODES = {
 
 
 class MainMenu(Screen):
+    app: AirhawkApp
     BINDINGS = [
         ("1", "app.push_screen('switch_adapter')", "SwitchAdapter"),
         ("2", "app.push_screen('packet_sniffing')", "PacketSniffing"),

@@ -1,11 +1,17 @@
+from typing import TYPE_CHECKING
+
 import psutil
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.screen import Screen
 from textual.widgets import Footer, Header, Label, ListItem, ListView
 
+if TYPE_CHECKING:
+    from airhawk.engine import AirhawkApp
+
 
 class SwitchAdapter(Screen):
+    app: AirhawkApp
     BINDINGS = [
         Binding(str(i), f"select_iface({i - 1})", f"{iface}")
         for i, iface in enumerate(psutil.net_if_addrs(), 1)
@@ -35,5 +41,7 @@ class SwitchAdapter(Screen):
             self.app.pop_screen()
 
     def on_list_view_selected(self, event: ListView.Selected):
+        if not event.item.id:
+            return
         self.app.iface = self.interfaces[int(event.item.id.removeprefix("iface_"))]
         self.app.pop_screen()
