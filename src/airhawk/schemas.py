@@ -7,4 +7,5 @@ class Network:
     bssid: str
     power: str
     enc: str
+    channel: str
     essid: str
