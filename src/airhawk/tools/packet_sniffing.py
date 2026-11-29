@@ -14,8 +14,7 @@ from textual.worker import get_current_worker
 from airhawk.interface import is_monitor, set_monitor
 from airhawk.parser import parse_airodump_csv
 from airhawk.schemas import Network
-
-prefix = Path(__file__).resolve().parent.parent / "cache" / "airhawk"
+from airhawk.sniffing_protocols import Sniffing_protocols
 
 if TYPE_CHECKING:
     from airhawk.engine import AirhawkApp
@@ -27,6 +26,12 @@ class PacketSniffing(Screen):
 
     def __init__(self):
         super().__init__()
+        (self.app.prefix / "networks").mkdir(
+            parents=True, exist_ok=True
+        )  # Create folder if dont exist
+        self.prefix = self.app.prefix / "networks" / "airhawk"
+
+        self.sniffing_protocols = Sniffing_protocols(self.app.prefix, self.notify)
 
     def compose(self) -> ComposeResult:
         yield Header(True, name="Airhawk")
@@ -60,7 +65,7 @@ class PacketSniffing(Screen):
             [
                 "airodump-ng",
                 "-w",
-                prefix,
+                self.prefix,
                 "--output-format",
                 "csv",
                 self.app.iface,
@@ -93,8 +98,10 @@ class PacketSniffing(Screen):
         table.add_rows(rows)
 
     def _latest_csv(self) -> Path | None:
-        for _, _, files in prefix.parent.walk():
-            lastest_file = prefix.parent / files.pop()
+        for _, _, files in self.prefix.parent.walk():
+            if len(files) == 0:
+                return None
+            lastest_file = self.prefix.parent / files.pop()
             return (
                 lastest_file
                 if lastest_file and lastest_file.stat().st_mtime > self._since
@@ -106,9 +113,6 @@ class PacketSniffing(Screen):
         while time.time() < deadline:
             file = self._latest_csv()
             if not file:
-                time.sleep(0.5)
-                continue
-            if not file:
                 time.sleep(2)
                 self.notify("Waiting for packets...", severity="information")
                 continue
@@ -116,3 +120,40 @@ class PacketSniffing(Screen):
 
     def on_unmount(self):
         self.workers.cancel_all()
+        self.sniffing_protocols.stop()
+
+    def on_data_table_cell_selected(self, event: DataTable.CellSelected):
+        selected_row = self.query_one("#networks", DataTable).get_row(
+            event.cell_key.row_key
+        )
+        row = Network(
+            id=selected_row[0],
+            bssid=selected_row[1],
+            power=selected_row[2],
+            enc=selected_row[3],
+            channel=selected_row[4],
+            essid=selected_row[5],
+        )
+        self.handle_protocols(
+            protocol=row.enc,
+            bssid=row.bssid,
+            channel=row.channel,
+        )
+
+    def handle_protocols(self, protocol: str, bssid: str, channel: str):
+        if not self.app.iface:
+            self.notify("Interface is not specified", severity="error")
+            return
+        enc = protocol.strip()
+
+        if enc == "WEP":
+            self.sniffing_protocols.WEP(
+                bssid=bssid, channel=channel, iface=self.app.iface
+            )
+        elif enc == "WPA3":
+            self.sniffing_protocols.WPA3()
+        elif "WPA" in enc:
+            self.sniffing_protocols.WPA()
+
+        else:
+            self.notify(f"Unkown protocol: {enc}", severity="error")

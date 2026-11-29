@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from textual.app import App, ComposeResult
 from textual.css.query import NoMatches
 from textual.reactive import reactive
@@ -18,6 +20,7 @@ MODES = {
 
 class MainMenu(Screen):
     app: AirhawkApp
+
     BINDINGS = [
         ("1", "app.push_screen('switch_adapter')", "SwitchAdapter"),
         ("2", "app.push_screen('packet_sniffing')", "PacketSniffing"),
@@ -39,6 +42,7 @@ class MainMenu(Screen):
 
 class AirhawkApp(App):
     iface: reactive[str | None] = reactive(init_interface)
+    prefix = Path(__file__).resolve().parent.parent.parent / "cache"
 
     CSS_PATH = "list_view.tcss"
 
