@@ -129,10 +129,11 @@ class PacketSniffing(Screen):
         row = Network(
             id=selected_row[0],
             bssid=selected_row[1],
-            power=selected_row[2],
-            enc=selected_row[3],
-            channel=selected_row[4],
-            essid=selected_row[5],
+            connections=selected_row[2],
+            power=selected_row[3],
+            enc=selected_row[4],
+            channel=selected_row[5],
+            essid=selected_row[6],
         )
         self.handle_protocols(
             protocol=row.enc,

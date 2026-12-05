@@ -8,6 +8,7 @@ from textual.notifications import SeverityLevel
 class Network:
     id: str
     bssid: str
+    connections: int
     power: str
     enc: str
     channel: str
