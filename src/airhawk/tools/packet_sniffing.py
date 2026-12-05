@@ -11,10 +11,10 @@ from textual.screen import Screen
 from textual.widgets import DataTable, Footer, Header, Label
 from textual.worker import get_current_worker
 
+from airhawk.attack_screen import AttackScreen
 from airhawk.interface import is_monitor, set_monitor
 from airhawk.parser import parse_airodump_csv
 from airhawk.schemas import Network
-from airhawk.sniffing_protocols import Sniffing_protocols
 
 if TYPE_CHECKING:
     from airhawk.engine import AirhawkApp
@@ -30,8 +30,6 @@ class PacketSniffing(Screen):
             parents=True, exist_ok=True
         )  # Create folder if dont exist
         self.prefix = self.app.prefix / "networks" / "airhawk"
-
-        self.sniffing_protocols = Sniffing_protocols(self.app.prefix, self.notify)
 
     def compose(self) -> ComposeResult:
         yield Header(True, name="Airhawk")
@@ -120,7 +118,6 @@ class PacketSniffing(Screen):
 
     def on_unmount(self):
         self.workers.cancel_all()
-        self.sniffing_protocols.stop()
 
     def on_data_table_cell_selected(self, event: DataTable.CellSelected):
         selected_row = self.query_one("#networks", DataTable).get_row(
@@ -135,28 +132,8 @@ class PacketSniffing(Screen):
             channel=selected_row[5],
             essid=selected_row[6],
         )
-        self.handle_protocols(
-            protocol=row.enc,
-            bssid=row.bssid,
-            channel=row.channel,
+        self.app.push_screen(
+            AttackScreen(
+                protocol=row.enc, bssid=row.bssid, essid=row.essid, channel=row.channel
+            )
         )
-
-    def handle_protocols(self, protocol: str, bssid: str, channel: str):
-        if not self.app.iface:
-            self.notify("Interface is not specified", severity="error")
-            return
-        enc = protocol.strip()
-
-        if enc == "WEP":
-            self.sniffing_protocols.WEP(
-                bssid=bssid, channel=channel, iface=self.app.iface
-            )
-        elif enc == "WPA3":
-            self.sniffing_protocols.WPA3()
-        elif "WPA" in enc:
-            self.sniffing_protocols.WPA(
-                bssid=bssid, channel=channel, iface=self.app.iface
-            )
-
-        else:
-            self.notify(f"Unkown protocol: {enc}", severity="error")

@@ -11,3 +11,9 @@ ListView {
 Label {
     padding: 1 2;
 }
+
+Log {
+    width: 80%;
+    height: 1fr;
+    margin: 2 2;
+}

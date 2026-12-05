@@ -15,7 +15,11 @@ class Sniffing_protocols:
     check_handshake: subprocess.Popen[bytes] | None = None
     aircrack: subprocess.Popen[str] | None = None
 
-    def __init__(self, prefix: Path, notify: NotifyFunc):
+    def __init__(
+        self, prefix: Path, notify: NotifyFunc, log_line=None, on_finished=None
+    ):
+        self.log_line = log_line or (lambda text: None)
+        self.on_finished = on_finished or (lambda: None)
 
         (prefix / "packets").mkdir(
             parents=True, exist_ok=True
@@ -96,17 +100,18 @@ class Sniffing_protocols:
             self.arp_replay = subprocess.Popen(
                 ["aireplay-ng", "--arpreplay", "-b", bssid, iface],
                 stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
             )
-            assert self.arp_replay.stdout is not None
+            assert self.arp_replay.stdout
             arp_started = False
-            while time.time() < deadline:
-                line = self.arp_replay.stdout.readline().decode(errors="ignore")
-                if "got" in line.lower() and "arp" in line.lower():
+            for raw_line in self.arp_replay.stdout:
+                text = raw_line.decode(errors="ignore").strip()
+                self.log_line(text)
+                if "got" in text.lower() and "arp" in text.lower():
                     arp_started = True
                     break
-                if self.arp_replay.poll() is not None:
+                if time.time() > deadline:
                     break
-                time.sleep(0.5)
             if not arp_started:
                 self.notify(message="No ARP packets captured", severity="error")
                 self.arp_replay.terminate()
@@ -137,6 +142,7 @@ class Sniffing_protocols:
                 self.notify(message="Key not found", severity="warning")
         finally:
             self.stop()
+            self.on_finished()
 
     def WPA(self, iface: str, bssid: str, channel: str):
         thread = threading.Thread(
@@ -152,9 +158,12 @@ class Sniffing_protocols:
             self._capture(bssid, channel, capture_prefix, iface)
             while time.time() < deadline:
                 self.arp_deauth = subprocess.Popen(
-                    ["aireplay-ng", "-D", "--deauth", "16", "-a", bssid, iface]
+                    ["aireplay-ng", "-D", "--deauth", "16", "-a", bssid, iface],
+                    stdout=subprocess.PIPE,
                 )
-                self.arp_deauth.wait()
+                assert self.arp_deauth.stdout
+                for line in self.arp_deauth.stdout:
+                    self.log_line(line.decode(errors="ignore").strip())
                 if not file:
                     file = self._find_captured_cap_file(capture_prefix)
                 if file and self._check_handshake(file):
@@ -166,6 +175,7 @@ class Sniffing_protocols:
                 return
         finally:
             self.stop()
+            self.on_finished()
         self._brute_force()
 
     def WPA3(self):
