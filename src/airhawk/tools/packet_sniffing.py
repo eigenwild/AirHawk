@@ -153,7 +153,9 @@ class PacketSniffing(Screen):
         elif enc == "WPA3":
             self.sniffing_protocols.WPA3()
         elif "WPA" in enc:
-            self.sniffing_protocols.WPA()
+            self.sniffing_protocols.WPA(
+                bssid=bssid, channel=channel, iface=self.app.iface
+            )
 
         else:
             self.notify(f"Unkown protocol: {enc}", severity="error")
