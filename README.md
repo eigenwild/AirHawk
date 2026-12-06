@@ -72,3 +72,8 @@ src/airhawk/
 ## Disclaimer
 
 This tool is intended for **authorized security testing and educational purposes only**. Unauthorized access to computer networks is illegal. Always obtain explicit permission before testing any network you do not own.
+
+## Issues
+
+### An error occurred while executing the function:
+- 

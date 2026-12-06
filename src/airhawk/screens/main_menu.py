@@ -1,11 +1,15 @@
+from typing import TYPE_CHECKING
+
 from textual.app import ComposeResult
 from textual.screen import Screen
 from textual.widgets import Footer, Header, Label, ListItem, ListView
 
-from airhawk.app import AirhawkApp
 from airhawk.screens.dos_attack import DoSAttack
 from airhawk.screens.packet_sniffing import PacketSniffing
 from airhawk.screens.switch_adapter import SwitchAdapter
+
+if TYPE_CHECKING:
+    from airhawk.app import AirhawkApp
 
 MODES = {
     "switch_adapter": "Switch wireless adapter",

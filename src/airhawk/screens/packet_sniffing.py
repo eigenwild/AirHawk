@@ -134,6 +134,9 @@ class PacketSniffing(Screen):
             channel=selected_row[7],
             essid=selected_row[8],
         )
+        self.handle_attack(row)
+
+    def handle_attack(self, row: Network):
         self.app.switch_screen(
             AttackScreen(
                 protocol=row.enc, bssid=row.bssid, essid=row.essid, channel=row.channel
