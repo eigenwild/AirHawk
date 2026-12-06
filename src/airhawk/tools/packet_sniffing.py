@@ -128,9 +128,11 @@ class PacketSniffing(Screen):
             bssid=selected_row[1],
             connections=selected_row[2],
             power=selected_row[3],
-            enc=selected_row[4],
-            channel=selected_row[5],
-            essid=selected_row[6],
+            beacons=selected_row[4],
+            data=selected_row[5],
+            enc=selected_row[6],
+            channel=selected_row[7],
+            essid=selected_row[8],
         )
         self.app.push_screen(
             AttackScreen(

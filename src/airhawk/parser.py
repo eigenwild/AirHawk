@@ -32,6 +32,8 @@ def parse_airodump_csv(path: Path):
                     bssid=list_of_items[0].strip(),
                     connections=0,
                     power=list_of_items[8].strip(),
+                    beacons=list_of_items[9].strip(),
+                    data=list_of_items[10].strip(),
                     enc=list_of_items[5].strip(),
                     channel=list_of_items[3].strip(),
                     essid=list_of_items[13].strip(),

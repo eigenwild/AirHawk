@@ -10,6 +10,8 @@ class Network:
     bssid: str
     connections: int
     power: str
+    beacons: str
+    data: str
     enc: str
     channel: str
     essid: str
