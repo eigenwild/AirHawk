@@ -17,16 +17,31 @@ MODES = {
     "dos_attack": "DoS attack",
 }
 
+actions = {
+    "switch_adapter": SwitchAdapter,
+    "packet_sniffing": PacketSniffing,
+    "dos_attack": DoSAttack,
+}
+
 
 class MainMenu(Screen):
     app: AirhawkApp
 
     BINDINGS = [
-        ("1", "app.push_screen('switch_adapter')", "SwitchAdapter"),
-        ("2", "app.push_screen('packet_sniffing')", "PacketSniffing"),
-        ("3", "app.push_screen('dos_attack')", "DoSAttack"),
+        ("1", "open_switch_adapter", "SwitchAdapter"),
+        ("2", "open_packet_sniffing", "PacketSniffing"),
+        ("3", "open_dos_attack", "DoSAttack"),
         ("q", "app.quit", "Quit"),
     ]
+
+    def action_open_switch_adapter(self):
+        self.app.push_screen(SwitchAdapter())
+
+    def action_open_packet_sniffing(self):
+        self.app.push_screen(PacketSniffing())
+
+    def action_open_dos_attack(self):
+        self.app.push_screen(DoSAttack())
 
     def compose(self) -> ComposeResult:
         yield Header(True, name="Airhawk")
@@ -37,7 +52,9 @@ class MainMenu(Screen):
         yield Footer()
 
     def on_list_view_selected(self, event: ListView.Selected):
-        self.app.push_screen(event.item.id or "")
+        screen_cls = actions.get(event.item.id or "")
+        if screen_cls:
+            self.app.push_screen(screen_cls())
 
 
 class AirhawkApp(App):
@@ -46,11 +63,11 @@ class AirhawkApp(App):
 
     CSS_PATH = "list_view.tcss"
 
-    SCREENS = {
-        "switch_adapter": SwitchAdapter,
-        "packet_sniffing": PacketSniffing,
-        "dos_attack": DoSAttack,
-    }
+    # SCREENS = {
+    #     "switch_adapter": SwitchAdapter,
+    #     "packet_sniffing": PacketSniffing,
+    #     "dos_attack": DoSAttack,
+    # }
 
     def __init__(self):
         super().__init__()
