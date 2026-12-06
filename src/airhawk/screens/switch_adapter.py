@@ -7,7 +7,7 @@ from textual.screen import Screen
 from textual.widgets import Footer, Header, Label, ListItem, ListView
 
 if TYPE_CHECKING:
-    from airhawk.engine import AirhawkApp
+    from airhawk.screens.main_menu import AirhawkApp
 
 
 class SwitchAdapter(Screen):

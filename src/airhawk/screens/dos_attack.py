@@ -6,7 +6,7 @@ from textual.screen import Screen
 from textual.widgets import Footer, Header, Label
 
 if TYPE_CHECKING:
-    from airhawk.engine import AirhawkApp
+    from airhawk.app import AirhawkApp
 
 
 class DoSAttack(Screen):

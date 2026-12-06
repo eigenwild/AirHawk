@@ -5,10 +5,10 @@ from textual.binding import Binding
 from textual.screen import Screen
 from textual.widgets import Footer, Header, Label, Log
 
-from airhawk.sniffing_protocols import Sniffing_protocols
+from attacks.sniffing_protocols import Sniffing_protocols
 
 if TYPE_CHECKING:
-    from airhawk.engine import AirhawkApp
+    from airhawk.screens.main_menu import AirhawkApp
 
 
 class AttackScreen(Screen):

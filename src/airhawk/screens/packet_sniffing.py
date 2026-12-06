@@ -11,13 +11,13 @@ from textual.screen import Screen
 from textual.widgets import DataTable, Footer, Header, Label
 from textual.worker import get_current_worker
 
-from airhawk.attack_screen import AttackScreen
 from airhawk.interface import is_monitor, set_monitor
 from airhawk.parser import parse_airodump_csv
 from airhawk.schemas import Network
+from airhawk.screens.attack import AttackScreen
 
 if TYPE_CHECKING:
-    from airhawk.engine import AirhawkApp
+    from airhawk.screens.main_menu import AirhawkApp
 
 
 class PacketSniffing(Screen):

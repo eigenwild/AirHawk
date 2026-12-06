@@ -1,4 +1,4 @@
-from airhawk.engine import AirhawkApp
+from airhawk.app import AirhawkApp
 
 
 def main():
