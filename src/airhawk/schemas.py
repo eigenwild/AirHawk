@@ -12,6 +12,7 @@ class Network:
     power: str
     beacons: str
     data: str
+    speed: str
     enc: str
     channel: str
     essid: str

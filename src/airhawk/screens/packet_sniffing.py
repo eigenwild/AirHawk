@@ -130,9 +130,10 @@ class PacketSniffing(Screen):
             power=selected_row[3],
             beacons=selected_row[4],
             data=selected_row[5],
-            enc=selected_row[6],
-            channel=selected_row[7],
-            essid=selected_row[8],
+            speed=selected_row[6],
+            enc=selected_row[7],
+            channel=selected_row[8],
+            essid=selected_row[9],
         )
         self.handle_attack(row)
 
