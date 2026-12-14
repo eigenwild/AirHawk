@@ -1,145 +1,17 @@
-import subprocess
-import time
-from dataclasses import asdict
-from pathlib import Path
-from typing import TYPE_CHECKING
-
-from textual import work
-from textual.app import ComposeResult
-from textual.binding import Binding
-from textual.screen import Screen
-from textual.widgets import DataTable, Footer, Header, Label
-from textual.worker import get_current_worker
-
-from airhawk.interface import is_monitor, set_monitor
-from airhawk.parser import parse_airodump_csv
 from airhawk.schemas import Network
 from airhawk.screens.attack import AttackScreen
-
-if TYPE_CHECKING:
-    from airhawk.screens.main_menu import AirhawkApp
+from airhawk.screens.network_scanner import NetworkScanner
 
 
-class PacketSniffing(Screen):
-    app: AirhawkApp
-    BINDINGS = [Binding("escape", "app.pop_screen", "Back")]
+class PacketSniffing(NetworkScanner):
+    status_title = "Packet Sniffing"
 
-    def __init__(self):
-        super().__init__()
-        (self.app.prefix / "networks").mkdir(
-            parents=True, exist_ok=True
-        )  # Create folder if dont exist
-        self.prefix = self.app.prefix / "networks" / "airhawk"
-
-    def compose(self) -> ComposeResult:
-        yield Header(True, name="Airhawk")
-        yield Label("Packet sniffing", id="status")
-        yield DataTable(id="networks")
-        yield Footer()
-
-    def on_mount(self):
-        self._since = time.time() - 1
-        self.query_one("#networks", DataTable).add_columns(
-            *Network.__annotations__.keys()
-        )
-        if not self.app.iface:
-            self.notify("Interface is not specified", severity="error")
-            return
-        if not is_monitor(self.app.iface):
-            is_setted = set_monitor(self.app.iface)
-            if not is_setted:
-                self.notify("Failed to set monitor mode", severity="error")
-                return
-        self.capture()
-        self.set_interval(2, self.update_table)
-
-    @work(exclusive=True, thread=True)
-    def capture(self):
-        worker = get_current_worker()
-        if not self.app.iface:
-            self.notify("Cannot find an active iface", severity="error")
-            return
-        proc = subprocess.Popen(
-            [
-                "airodump-ng",
-                "-w",
-                self.prefix,
-                "--output-format",
-                "csv",
-                self.app.iface,
-            ],
-            stdout=subprocess.DEVNULL,
-            stdin=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
-        file = self.wait_for_file()
-        if not file:
-            self.notify("Cannot find an csv file", severity="error")
-            return
-        try:
-            while (
-                proc.poll() is None and not worker.is_cancelled
-            ):  # Check if proc is alive
-                time.sleep(0.5)
-        finally:
-            proc.kill()
-
-    def update_table(self):
-        file = self._latest_csv()
-        if not file:
-            return
-        parsed_airodump_data = parse_airodump_csv(file)
-        rows = [list(asdict(el).values()) for el in parsed_airodump_data]
-        table = self.query_one("#networks", DataTable)
-        table.clear()
-        table.add_rows(rows)
-
-    def _latest_csv(self) -> Path | None:
-        for _, _, files in self.prefix.parent.walk():
-            if len(files) == 0:
-                return None
-            lastest_file = self.prefix.parent / files.pop()
-            return (
-                lastest_file
-                if lastest_file and lastest_file.stat().st_mtime > self._since
-                else None
-            )
-
-    def wait_for_file(self, timeout: int = 10):
-        deadline = time.time() + timeout
-        while time.time() < deadline:
-            file = self._latest_csv()
-            if not file:
-                time.sleep(2)
-                self.notify("Waiting for packets...", severity="information")
-                continue
-            return file
-
-    def on_unmount(self):
-        self.workers.cancel_all()
-
-    def on_data_table_cell_selected(self, event: DataTable.CellSelected):
-        selected_row = self.query_one("#networks", DataTable).get_row(
-            event.cell_key.row_key
-        )
-        row = Network(
-            id=selected_row[0],
-            bssid=selected_row[1],
-            connections=selected_row[2],
-            power=selected_row[3],
-            beacons=selected_row[4],
-            data=selected_row[5],
-            speed=selected_row[6],
-            enc=selected_row[7],
-            channel=selected_row[8],
-            essid=selected_row[9],
-        )
-        self.handle_attack(row)
-
-    def handle_attack(self, row: Network):
+    def on_network_selected(self, network: Network) -> None:
         self.app.switch_screen(
             AttackScreen(
-                protocol=row.enc, bssid=row.bssid, essid=row.essid, channel=row.channel
+                protocol=network.enc,
+                bssid=network.bssid,
+                essid=network.essid,
+                channel=network.channel,
             )
         )
