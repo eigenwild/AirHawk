@@ -76,6 +76,9 @@ class NetworkScanner(Screen):
         file = self.wait_for_file()
         if not file:
             self.notify("Cannot find an csv file", severity="error")
+            self.notify(
+                "Restart the application with higher privileges", severity="error"
+            )
             return
         try:
             while (
