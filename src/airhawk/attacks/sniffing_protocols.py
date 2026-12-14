@@ -19,31 +19,40 @@ class Sniffing_protocols:
         self.log_line = log_line or (lambda text: None)
 
         (prefix / "packets").mkdir(parents=True, exist_ok=True)
-        self.prefix = prefix / "packets"
-        self.capture_WEP_prefix = str(self.prefix / ("WEP_" + self._get_current_time()))
-        self.capture_WPA_prefix = str(self.prefix / ("WPA_" + self._get_current_time()))
+        self.prefix = prefix
+        self.packets_prefix = prefix / "packets"
+        self.capture_WEP_packets_prefix = str(
+            self.packets_prefix / ("WEP_" + self._get_current_time())
+        )
+        self.capture_WPA_packets_prefix = str(
+            self.packets_prefix / ("WPA_" + self._get_current_time())
+        )
         self.notify = notify
 
     def _get_current_time(self) -> str:
         return "_".join(str(datetime.datetime.now()).split())[:-7]
 
     def _find_captured_file(self, since: float):
-        for _, _, files in self.prefix.walk():
+        for _, _, files in self.packets_prefix.walk():
             if len(files) == 0:
                 return
-            latest_file = self.prefix / files.pop()
+            latest_file = self.packets_prefix / files.pop()
             if latest_file.stat().st_mtime < since:
                 return None
             return latest_file
 
     def find_captured_file(self, suffix: Literal[".cap", ".hc22000"] = ".cap"):
-        pattern = Path(self.capture_WPA_prefix).name + f"*{suffix}"
+        pattern = Path(self.capture_WPA_packets_prefix).name + f"*{suffix}"
         caps = sorted(
-            self.prefix.glob(pattern), key=lambda f: f.stat().st_mtime, reverse=True
+            self.packets_prefix.glob(pattern),
+            key=lambda f: f.stat().st_mtime,
+            reverse=True,
         )
         return caps[0] if caps else None
 
-    def _capture(self, bssid: str, channel: str, capture_prefix: str, iface: str):
+    def _capture(
+        self, bssid: str, channel: str, capture_packets_prefix: str, iface: str
+    ):
         if self.capture and self.capture.poll() is None:
             self.capture.terminate()
         self.capture = subprocess.Popen(
@@ -54,7 +63,7 @@ class Sniffing_protocols:
                 "--channel",
                 channel,
                 "--write",
-                capture_prefix,
+                capture_packets_prefix,
                 iface,
             ],
             stdout=subprocess.DEVNULL,
@@ -82,7 +91,7 @@ class Sniffing_protocols:
         deadline = time.time() + 15
         crack_timeout = 30
         try:
-            self._capture(bssid, channel, self.capture_WEP_prefix, iface)
+            self._capture(bssid, channel, self.capture_WEP_packets_prefix, iface)
             self.arp_replay = subprocess.Popen(
                 ["aireplay-ng", "--arpreplay", "-b", bssid, iface],
                 stdout=subprocess.PIPE,
@@ -137,7 +146,7 @@ class Sniffing_protocols:
         deadline = time.time() + 60
         file: Path | None = None
         try:
-            self._capture(bssid, channel, self.capture_WPA_prefix, iface)
+            self._capture(bssid, channel, self.capture_WPA_packets_prefix, iface)
             while time.time() < deadline:
                 self.arp_deauth = subprocess.Popen(
                     ["aireplay-ng", "-D", "--deauth", "16", "-a", bssid, iface],
