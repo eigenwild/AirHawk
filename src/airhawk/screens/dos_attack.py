@@ -1,23 +1,17 @@
-from typing import TYPE_CHECKING
-
-from textual.app import ComposeResult
-from textual.binding import Binding
-from textual.screen import Screen
-from textual.widgets import Footer, Header, Label
-
-if TYPE_CHECKING:
-    from airhawk.app import AirhawkApp
+from airhawk.schemas import Network
+from airhawk.screens.dos_running import DoSRunning
+from airhawk.screens.network_scanner import NetworkScanner
 
 
-class DoSAttack(Screen):
-    app: AirhawkApp
-    BINDINGS = [Binding("escape", "app.pop_screen", "Back")]
+class DoSAttack(NetworkScanner):
+    status_title = "DoS Attack"
 
-    def __init__(self):
-        super().__init__()
-
-    def compose(self) -> ComposeResult:
-        yield Header(True, name="Airhawk")
-        yield Label("DoSAttack")
-        yield Label("Not implemented yet")
-        yield Footer()
+    def on_network_selected(self, network: Network) -> None:
+        self.app.switch_screen(
+            DoSRunning(
+                protocol=network.enc,
+                bssid=network.bssid,
+                essid=network.essid,
+                channel=network.channel,
+            )
+        )
