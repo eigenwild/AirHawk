@@ -4,7 +4,7 @@ from airhawk.screens.network_scanner import NetworkScanner
 
 
 class PacketSniffing(NetworkScanner):
-    status_title = "Packet Sniffing"
+    status_title = "Packet Sniffing: select network"
 
     def on_network_selected(self, network: Network) -> None:
         self.app.switch_screen(

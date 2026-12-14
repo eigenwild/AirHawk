@@ -4,7 +4,7 @@ from airhawk.screens.network_scanner import NetworkScanner
 
 
 class DoSAttack(NetworkScanner):
-    status_title = "DoS Attack"
+    status_title = "DoS Attack: select network"
 
     def on_network_selected(self, network: Network) -> None:
         self.app.switch_screen(

@@ -33,8 +33,8 @@ class MainMenu(Screen):
     BINDINGS = [
         ("1", "open_switch_adapter", "SwitchAdapter"),
         ("2", "open_packet_sniffing", "PacketSniffing"),
-        ("2", "open_recover_key", "RecoverKey"),
-        ("3", "open_dos_attack", "DoSAttack"),
+        ("3", "open_recover_key", "RecoverKey"),
+        ("4", "open_dos_attack", "DoSAttack"),
         ("q", "app.quit", "Quit"),
     ]
 
